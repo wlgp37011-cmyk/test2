@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프리미엄 로또 추첨기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Inter & Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, #0f172a 100%);
+            overflow-x: hidden;
+        }
+        /* Custom Glowing and Glassmorphism */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.25);
+        }
+        .neon-border-green {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.05); }
+        }
+        .bg-pulse {
+            animation: pulse-slow 8s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between antialiased">
+
+<!-- Background decorative glows -->
+<div class="fixed top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-indigo-900/20 blur-[120px] pointer-events-none bg-pulse"></div>
+<div class="fixed bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-emerald-900/10 blur-[120px] pointer-events-none bg-pulse" style="animation-delay: -4s;"></div>
+
+<!-- Header -->
+<header class="w-full py-5 px-6 border-b border-slate-800/80 glass-panel z-10">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-indigo-500 to-purple-600 p-2.5 rounded-2xl shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-dice-d20 text-2xl text-white animate-spin" style="animation-duration: 10s;"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">
+                    PREMIUM LOTTO SIMULATOR
+                </h1>
+                <p class="text-xs text-indigo-300 font-medium">실시간 물리 엔진 탑재 커스텀 로또 추첨기</p>
+            </div>
+        </div>
+        
+        <!-- Quick stats summary badge -->
+        <div class="flex items-center gap-2 bg-slate-900/60 px-4 py-2 rounded-xl border border-indigo-500/20 text-xs sm:text-sm text-indigo-200">
+            <span class="flex h-2.5 w-2.5 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <span>엔진 가동 상태: <strong class="text-emerald-400">정상 (60 FPS)</strong></span>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content Area -->
+<main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 z-10">
+    
+    <!-- Left Column: Controller panel (lg:col-span-4) -->
+    <section class="lg:col-span-4 flex flex-col gap-6">
+        <!-- Settings Panel -->
+        <div class="glass-panel p-6 rounded-3xl neon-glow flex flex-col gap-5">
+            <div class="flex items-center gap-2 border-b border-slate-700/50 pb-3">
+                <i class="fa-solid fa-sliders text-indigo-400"></i>
+                <h2 class="text-lg font-bold text-white">추첨 조건 설정</h2>
+            </div>
+
+            <!-- Total Number Range (N) -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="total-balls-range" class="text-sm font-semibold text-slate-300">전체 공 개수 (1 ~ N)</label>
+                    <span id="total-balls-val" class="text-sm font-bold bg-indigo-500/20 text-indigo-300 px-2.5 py-0.5 rounded-full border border-indigo-500/30">45</span>
+                </div>
+                <input type="range" id="total-balls-range" min="10" max="100" value="45" 
+                       class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none">
+                <div class="flex justify-between text-[10px] text-slate-500 font-semibold px-1">
+                    <span>10개</span>
+                    <span>45개 (기본)</span>
+                    <span>100개</span>
+                </div>
+            </div>
+
+            <!-- Draw Count (K) -->
+            <div class="flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <label for="draw-count-range" class="text-sm font-semibold text-slate-300">추첨할 숫자 개수</label>
+                    <span id="draw-count-val" class="text-sm font-bold bg-purple-500/20 text-purple-300 px-2.5 py-0.5 rounded-full border border-purple-500/30">6</span>
+                </div>
+                <input type="range" id="draw-count-range" min="1" max="15" value="6" 
+                       class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-purple-500 focus:outline-none">
+                <div class="flex justify-between text-[10px] text-slate-500 font-semibold px-1">
+                    <span>1개</span>
+                    <span>6개 (기본)</span>
+                    <span>15개</span>
+                </div>
+            </div>
+
+            <!-- Speed & Physics Options -->
+            <div class="flex flex-col gap-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-wind text-xs text-sky-400"></i>
+                        송풍기 강도 (섞는 속도)
+                    </span>
+                    <span id="mix-speed-val" class="text-xs font-semibold text-sky-400">보통</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-speed-low" class="py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/40 text-slate-300 hover:bg-slate-700/50 transition-all">약하게</button>
+                    <button id="btn-speed-mid" class="py-1.5 text-xs font-medium rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 transition-all">보통</button>
+                    <button id="btn-speed-high" class="py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/40 text-slate-300 hover:bg-slate-700/50 transition-all">강하게</button>
+                </div>
+            </div>
+
+            <!-- Bonus Ball Toggle -->
+            <div class="flex items-center justify-between border-t border-slate-700/50 pt-4 mt-1">
+                <span class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-plus text-xs text-emerald-400"></i>
+                    보너스 번호 추첨
+                </span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="bonus-toggle" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
+                </label>
+            </div>
+
+            <!-- Auto/Manual Draw Option -->
+            <div class="flex items-center justify-between border-t border-slate-700/50 pt-4">
+                <span class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-bolt text-xs text-amber-400"></i>
+                    일괄 자동 추첨
+                </span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="auto-draw-toggle" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
+                </label>
+            </div>
+
+            <!-- Audio FX Toggle -->
+            <div class="flex items-center justify-between border-t border-slate-700/50 pt-4">
+                <span class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-xs text-rose-400 animate-pulse"></i>
+                    사운드 피드백 (효과음)
+                </span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="sound-toggle" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Controls Console -->
+        <div class="glass-panel p-6 rounded-3xl flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-3">
+                <button id="btn-start" class="col-span-2 py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-extrabold text-lg shadow-lg shadow-indigo-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play"></i>
+                    <span>추첨 시작하기</span>
+                </button>
+                <button id="btn-manual-pick" disabled class="py-3 px-4 rounded-xl border border-slate-700 bg-slate-800/30 text-slate-400 font-bold text-sm cursor-not-allowed transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-down-long"></i>
+                    <span>직접 1개 추출</span>
+                </button>
+                <button id="btn-reset" class="py-3 px-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 font-bold text-sm hover:bg-rose-500/20 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>시뮬레이터 초기화</span>
+                </button>
+            </div>
+            
+            <p id="system-msg" class="text-xs text-center text-slate-400 bg-slate-900/40 py-2 rounded-xl border border-slate-800">
+                원하는 조건을 입력한 뒤 [추첨 시작하기]를 클릭하세요!
+            </p>
+        </div>
+    </section>
+
+    <!-- Right Column: Machine Canvas & Results Display (lg:col-span-8) -->
+    <section class="lg:col-span-8 flex flex-col gap-6">
+        
+        <!-- Live Lotto Machine Sphere Visualizer -->
+        <div class="glass-panel p-6 rounded-3xl neon-glow flex flex-col items-center justify-center relative min-h-[460px]">
+            <div class="absolute top-4 left-6 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                <span class="text-[11px] font-bold tracking-wider text-rose-400">LIVE PHYSICS ENGINE</span>
+            </div>
+            
+            <div class="absolute top-4 right-6 text-xs text-slate-400 font-medium">
+                잔여 볼 수: <span id="remaining-balls-count" class="text-indigo-300 font-bold">45</span>개
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="w-full max-w-[380px] aspect-square relative my-4 flex items-center justify-center">
+                <!-- Outer glowing border decoration for the cage -->
+                <div class="absolute inset-0 rounded-full border-4 border-dashed border-indigo-500/10 animate-spin" style="animation-duration: 40s;"></div>
+                <div class="absolute inset-4 rounded-full border border-indigo-500/20"></div>
+                
+                <!-- Main Game Engine Canvas -->
+                <canvas id="lotto-canvas" class="w-full h-full z-10 relative cursor-pointer"></canvas>
+                
+                <!-- Central mixing wheel decoration (visual only, actual physics is custom vector push) -->
+                <div class="absolute w-12 h-12 bg-slate-900/80 rounded-full border-2 border-slate-700 flex items-center justify-center z-0 pointer-events-none">
+                    <div id="mixing-hub-spinner" class="w-6 h-6 border-t-2 border-r-2 border-indigo-400 rounded-full"></div>
+                </div>
+            </div>
+
+            <!-- Beautiful Tube Exit Graphic connecting machine to results container -->
+            <div class="w-12 h-16 bg-gradient-to-b from-indigo-500/10 via-indigo-500/30 to-purple-500/50 border-x-2 border-indigo-500/30 relative -mt-5 mb-1 z-0 flex items-center justify-center">
+                <div class="w-1.5 h-full bg-indigo-400/20 absolute left-1/2 transform -translate-x-1/2"></div>
+                <!-- Mini glowing arrow pointing down -->
+                <i class="fa-solid fa-angles-down text-indigo-300/60 animate-bounce text-xs mt-3"></i>
+            </div>
+        </div>
+
+        <!-- Live Results Container (Tray) -->
+        <div class="glass-panel p-6 rounded-3xl flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700/50 pb-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i>
+                    <h2 class="text-lg font-bold text-white">이번 회차 추첨 결과</h2>
+                </div>
+                <!-- Average and sum stats helper -->
+                <div id="quick-stats-div" class="hidden text-xs text-slate-400 items-center gap-4">
+                    <span>합계: <strong id="quick-sum" class="text-indigo-300">0</strong></span>
+                    <span>평균: <strong id="quick-avg" class="text-indigo-300">0</strong></span>
+                    <span>홀짝: <strong id="quick-odd-even" class="text-indigo-300">0 : 0</strong></span>
+                </div>
+            </div>
+
+            <!-- Tray list of drawn balls -->
+            <div id="drawn-balls-tray" class="flex flex-wrap items-center justify-center gap-4 py-8 min-h-[120px] bg-slate-900/40 rounded-2xl border border-slate-800/60 relative overflow-hidden">
+                <div id="tray-placeholder" class="text-slate-500 text-sm font-semibold flex flex-col items-center gap-2">
+                    <i class="fa-solid fa-hourglass-start text-xl animate-pulse"></i>
+                    <span>상단에서 추첨을 시작하면 여기에 번호가 채워집니다</span>
+                </div>
+                <!-- Drawn balls dynamically injected here -->
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Analytics Section & History Section -->
+<section class="max-w-7xl w-full mx-auto px-4 pb-12 grid grid-cols-1 md:grid-cols-12 gap-6 z-10">
+    <!-- Round Analysis Dashboard (col-span-7) -->
+    <div class="md:col-span-7 glass-panel p-6 rounded-3xl flex flex-col gap-5">
+        <div class="flex items-center gap-2 border-b border-slate-700/50 pb-3">
+            <i class="fa-solid fa-chart-pie text-cyan-400"></i>
+            <h2 class="text-lg font-bold text-white">이번 추천 분석 대시보드</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Stat 1: Ratio of Odd/Even -->
+            <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex flex-col gap-2">
+                <div class="flex justify-between items-center text-xs text-slate-400">
+                    <span>홀짝 분배</span>
+                    <span id="analysis-odd-even" class="font-bold text-slate-300">-</span>
+                </div>
+                <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden flex">
+                    <div id="bar-odd" class="bg-indigo-500 h-full transition-all duration-500" style="width: 50%"></div>
+                    <div id="bar-even" class="bg-rose-500 h-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500 font-bold">
+                    <span>홀수 (파랑)</span>
+                    <span>짝수 (빨강)</span>
+                </div>
+            </div>
+
+            <!-- Stat 2: High/Low Threshold -->
+            <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex flex-col gap-2">
+                <div class="flex justify-between items-center text-xs text-slate-400">
+                    <span>고저 분배 (중앙값 기준)</span>
+                    <span id="analysis-high-low" class="font-bold text-slate-300">-</span>
+                </div>
+                <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden flex">
+                    <div id="bar-low" class="bg-emerald-500 h-full transition-all duration-500" style="width: 50%"></div>
+                    <div id="bar-high" class="bg-amber-500 h-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-500 font-bold">
+                    <span>낮은 수 (초록)</span>
+                    <span>높은 수 (주황)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Color Frequency / Range Stats dynamic visualization -->
+        <div class="bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex flex-col gap-3">
+            <h3 class="text-xs font-bold text-slate-400">숫자 분포 분석 (5분할 대역)</h3>
+            <div id="distribution-bars-container" class="grid grid-cols-5 gap-2 h-16 items-end pt-2">
+                <!-- Bars will grow dynamically here -->
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full bg-indigo-500/30 rounded-t h-0 transition-all duration-500" style="height: 0%"></div>
+                    <span class="text-[9px] text-slate-500 font-semibold">1-20%</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full bg-indigo-500/30 rounded-t h-0 transition-all duration-500" style="height: 0%"></div>
+                    <span class="text-[9px] text-slate-500 font-semibold">21-40%</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full bg-indigo-500/30 rounded-t h-0 transition-all duration-500" style="height: 0%"></div>
+                    <span class="text-[9px] text-slate-500 font-semibold">41-60%</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full bg-indigo-500/30 rounded-t h-0 transition-all duration-500" style="height: 0%"></div>
+                    <span class="text-[9px] text-slate-500 font-semibold">61-80%</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                    <div class="w-full bg-indigo-500/30 rounded-t h-0 transition-all duration-500" style="height: 0%"></div>
+                    <span class="text-[9px] text-slate-500 font-semibold">81-100%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History list of previous draws (col-span-5) -->
+    <div class="md:col-span-5 glass-panel p-6 rounded-3xl flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-slate-700/50 pb-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i>
+                <h2 class="text-lg font-bold text-white">이전 추첨 기록</h2>
+            </div>
+            <button id="btn-clear-history" class="text-xs text-rose-400 hover:text-rose-300 font-semibold transition-colors flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>내역 삭제</span>
+            </button>
+        </div>
+
+        <!-- History items list container -->
+        <div id="history-list" class="flex flex-col gap-3 max-h-[220px] overflow-y-auto pr-1">
+            <div id="history-placeholder" class="text-slate-500 text-xs text-center py-12 font-medium flex flex-col items-center gap-2">
+                <i class="fa-solid fa-box-open text-lg"></i>
+                <span>아직 누적된 추첨 이력이 없습니다.</span>
+            </div>
+            <!-- Historical results dynamically appended here -->
+        </div>
+    </div>
+</section>
+
+<!-- Footer info -->
+<footer class="w-full border-t border-slate-800/80 glass-panel py-5 text-center text-xs text-slate-500 z-10">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <p>© 2026 Premium Lotto Laboratory. All rights reserved.</p>
+        <p class="text-[11px] text-indigo-400/60 font-medium">최신 60Hz 2D 리지드 바디 물리 역학 엔진 내장</p>
+    </div>
+</footer>
+
+<script>
+
+// Audio Synthesizer Context
+let audioCtx = null;
+
+// Sound Effects Engine
+const SoundFX = {
+    init() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    },
+    
+    // Quick pop sound when a ball hits another ball or the wall
+    playClink(pitchMultiplier = 1) {
+        if (!document.getElementById('sound-toggle').checked) return;
+        this.init();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        try {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            // Short sine wave representing a plastic ball click
+            osc.type = 'sine';
+            const baseFreq = 800 + (Math.random() * 300);
+            osc.frequency.setValueAtTime(baseFreq * pitchMultiplier, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.08);
+            
+            gainNode.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.09);
+        } catch (e) {
+            console.warn("Audio play failed: ", e);
+        }
+    },
+    
+    // Distinct sound played when a ball is successfully drawn and rolled out
+    playDraw() {
+        if (!document.getElementById('sound-toggle').checked) return;
+        this.init();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        try {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(330, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime + 0.1);
+            osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.2);
+            
+            gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime + 0.2);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        } catch (e) {
+            console.warn("Audio play failed: ", e);
+        }
+    },
+
+    // Epic celebration sound when all numbers have been drawn
+    playFanfare() {
+        if (!document.getElementById('sound-toggle').checked) return;
+        this.init();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        try {
+            const now = audioCtx.currentTime;
+            const chords = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 Major triad
+            
+            chords.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq / 2, now + idx * 0.1);
+                osc.frequency.exponentialRampToValueAtTime(freq, now + idx * 0.1 + 0.15);
+                
+                gainNode.gain.setValueAtTime(0.0, now);
+                gainNode.gain.linearRampToValueAtTime(0.05, now + idx * 0.1 + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+                
+                osc.start(now);
+                osc.stop(now + 1.3);
+            });
+        } catch (e) {
+            console.warn("Audio play failed: ", e);
+        }
+    }
+};
+
+
+// Generates dynamic aesthetic color classes for balls based on numerical ranges
+function getBallStyles(number, maxBalls) {
+    const ratio = number / maxBalls;
+    
+    // We group into 5 classic gradients depending on total scale
+    if (ratio <= 0.2) {
+        return {
+            gradient: "from-amber-400 to-yellow-600",
+            bg: "bg-amber-400",
+            border: "border-amber-300",
+            text: "text-slate-900",
+            shadow: "shadow-amber-500/20",
+            glowColor: "#f59e0b"
+        };
+    } else if (ratio <= 0.4) {
+        return {
+            gradient: "from-sky-400 to-indigo-600",
+            bg: "bg-sky-400",
+            border: "border-sky-300",
+            text: "text-white",
+            shadow: "shadow-sky-500/20",
+            glowColor: "#38bdf8"
+        };
+    } else if (ratio <= 0.6) {
+        return {
+            gradient: "from-rose-500 to-red-700",
+            bg: "bg-rose-500",
+            border: "border-rose-400",
+            text: "text-white",
+            shadow: "shadow-rose-500/20",
+            glowColor: "#f43f5e"
+        };
+    } else if (ratio <= 0.8) {
+        return {
+            gradient: "from-emerald-400 to-teal-700",
+            bg: "bg-emerald-400",
+            border: "border-emerald-300",
+            text: "text-slate-900",
+            shadow: "shadow-emerald-500/20",
+            glowColor: "#10b981"
+        };
+    } else {
+        return {
+            gradient: "from-purple-500 to-fuchsia-700",
+            bg: "bg-purple-500",
+            border: "border-purple-400",
+            text: "text-white",
+            shadow: "shadow-purple-500/20",
+            glowColor: "#a855f7"
+        };
+    }
+}
+
+
+// Physics state configurations
+const CONFIG = {
+    canvas: document.getElementById('lotto-canvas'),
+    ctx: document.getElementById('lotto-canvas').getContext('2d'),
+    gravity: 0.15,
+    damping: 0.98, // Air resistance
+    bounceDamping: 0.82, // Energy retention on boundary bounce
+    ballCollisionElasticity: 0.85, // Energy retention on ball to ball bounce
+    maxAgitation: 14,
+    currentAgitation: 8,
+};
+
+// Sphere container boundary descriptor
+const machineCage = {
+    x: 190,
+    y: 190,
+    radius: 170
+};
+
+// Ball object class
+class Ball {
+    constructor(number, maxBalls) {
+        this.number = number;
+        this.style = getBallStyles(number, maxBalls);
+        
+        // Spawn slightly clustered around center/bottom of the cage randomly
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.random() * (machineCage.radius - 25);
+        this.x = machineCage.x + Math.cos(angle) * dist;
+        this.y = machineCage.y + Math.sin(angle) * dist;
+        
+        this.vx = (Math.random() - 0.5) * 6;
+        this.vy = (Math.random() - 0.5) * 6;
+        this.radius = 12; // Visual scaling size
+        this.mass = 1.0;
+        
+        this.isDrawn = false;
+        this.isBeingDrawn = false;
+        this.exitProgress = 0; // Transition state for falling through the tube
+    }
+
+    update() {
+        if (this.isDrawn) return;
+
+        if (this.isBeingDrawn) {
+            // Animating through the exit tube
+            this.exitProgress += 0.04;
+            if (this.exitProgress >= 1.0) {
+                this.isDrawn = true;
+                this.isBeingDrawn = false;
+                onBallFullyDrawn(this.number);
+            }
+            // Move downwards out of the bottom of cage
+            this.x = machineCage.x + (Math.sin(this.exitProgress * Math.PI * 1.5) * 15);
+            this.y = machineCage.y + machineCage.radius + (this.exitProgress * 45);
+            return;
+        }
+
+        // Apply global physics forces
+        this.vy += CONFIG.gravity;
+        this.vx *= CONFIG.damping;
+        this.vy *= CONFIG.damping;
+
+        // Apply blow mixer agitation force (simulating random airflow vectors)
+        const agitationForce = CONFIG.currentAgitation;
+        if (agitationForce > 0) {
+            // Push upwards & outwards from center bottom
+            const dx = this.x - machineCage.x;
+            const dy = this.y - (machineCage.y + machineCage.radius * 0.5);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            // Strongest upward push near bottom center
+            if (this.y > machineCage.y + 40) {
+                this.vy -= (Math.random() * agitationForce * 0.15);
+                this.vx += (Math.random() - 0.5) * agitationForce * 0.25;
+            }
+        }
+
+        // Apply updated velocity vectors
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Keep inside container sphere
+        this.handleBoundaryCollisions();
+    }
+
+    handleBoundaryCollisions() {
+        const dx = this.x - machineCage.x;
+        const dy = this.y - machineCage.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const limit = machineCage.radius - this.radius;
+
+        if (dist > limit) {
+            // Compute collision normal vector
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Snap position precisely to inner boundary rim
+            this.x = machineCage.x + nx * limit;
+            this.y = machineCage.y + ny * limit;
+
+            // Reflect relative velocity vector
+            const dotProduct = this.vx * nx + this.vy * ny;
+            
+            if (dotProduct > 0) {
+                // Reverse directions with boundary dampening loss
+                this.vx -= 2 * dotProduct * nx * CONFIG.bounceDamping;
+                this.vy -= 2 * dotProduct * ny * CONFIG.bounceDamping;
+                
+                // Add soft random bounce spread on impact
+                this.vx += (Math.random() - 0.5) * 0.5;
+                this.vy += (Math.random() - 0.5) * 0.5;
+                
+                // Trigger soft bounce sound if impact has significant force
+                if (Math.abs(dotProduct) > 2) {
+                    SoundFX.playClink(0.9 + (this.number / 100));
+                }
+            }
+        }
+    }
+
+    draw(ctx) {
+        if (this.isDrawn) return;
+
+        ctx.save();
+        
+        // Add realistic 3D radial ball shading
+        const gradient = ctx.createRadialGradient(
+            this.x - this.radius * 0.3, 
+            this.y - this.radius * 0.3, 
+            this.radius * 0.1, 
+            this.x, 
+            this.y, 
+            this.radius
+        );
+        
+        gradient.addColorStop(0, '#ffffff');
+        gradient.addColorStop(0.3, this.style.glowColor);
+        gradient.addColorStop(1, '#020617');
+
+        // Draw Ball shadow glow
+        ctx.shadowColor = this.style.glowColor;
+        ctx.shadowBlur = this.isBeingDrawn ? 12 : 3;
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 2;
+
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.closePath();
+
+        // Draw inner ring details
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius - 1, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.closePath();
+
+        // Draw Numerical label inside the ball
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = this.style.text === 'text-slate-900' ? '#0f172a' : '#ffffff';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.number, this.x, this.y + 0.5);
+
+        ctx.restore();
+    }
+}
+
+
+// Evaluates elastic collison behaviors between all spheres inside the mixer
+function resolveBallCollisions(balls) {
+    const active = balls.filter(b => !b.isDrawn && !b.isBeingDrawn);
+    
+    for (let i = 0; i < active.length; i++) {
+        for (let j = i + 1; j < active.length; j++) {
+            const b1 = active[i];
+            const b2 = active[j];
+            
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const minDist = b1.radius + b2.radius;
+            
+            if (dist < minDist) {
+                // Compute collision response vectors
+                const nx = dx / dist;
+                const ny = dy / dist;
+                
+                // Displace colliding elements slightly to resolve overlapping clips
+                const overlap = minDist - dist;
+                b1.x -= nx * overlap * 0.5;
+                b1.y -= ny * overlap * 0.5;
+                b2.x += nx * overlap * 0.5;
+                b2.y += ny * overlap * 0.5;
+                
+                // Core elastic collision vector adjustments
+                const kx = b1.vx - b2.vx;
+                const ky = b1.vy - b2.vy;
+                const p = 2 * (nx * kx + ny * ky) / (b1.mass + b2.mass);
+                
+                b1.vx -= p * b2.mass * nx * CONFIG.ballCollisionElasticity;
+                b1.vy -= p * b2.mass * ny * CONFIG.ballCollisionElasticity;
+                b2.vx += p * b1.mass * nx * CONFIG.ballCollisionElasticity;
+                b2.vy += p * b1.mass * ny * CONFIG.ballCollisionElasticity;
+                
+                // Play micro clinking audio sounds
+                if (Math.abs(p) > 1.2) {
+                    SoundFX.playClink(1.1 + (Math.random() * 0.2));
+                }
+            }
+        }
+    }
+}
+
+
+let ballsList = [];
+let drawnList = [];
+let historyList = JSON.parse(localStorage.getItem('lotto_history') || '[]');
+let activeEngineLoop = null;
+
+// UI Components
+const totalBallsSlider = document.getElementById('total-balls-range');
+const totalBallsVal = document.getElementById('total-balls-val');
+const drawCountSlider = document.getElementById('draw-count-range');
+const drawCountVal = document.getElementById('draw-count-val');
+const sysMsgText = document.getElementById('system-msg');
+const startBtn = document.getElementById('btn-start');
+const manualPickBtn = document.getElementById('btn-manual-pick');
+const resetBtn = document.getElementById('btn-reset');
+const drawnTray = document.getElementById('drawn-balls-tray');
+const trayPlaceholder = document.getElementById('tray-placeholder');
+const remainingBallsCountEl = document.getElementById('remaining-balls-count');
+
+// Dynamic states
+let isExtractingBall = false;
+let isDrawSequenceRunning = false;
+let automaticTriggerTimer = null;
+
+// Initialize canvas properties
+function setupCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    CONFIG.canvas.width = 380 * dpr;
+    CONFIG.canvas.height = 380 * dpr;
+    CONFIG.ctx.scale(dpr, dpr);
+}
+
+// Synchronize inputs & validate range limits
+function updateFormInputs() {
+    const maxVal = parseInt(totalBallsSlider.value);
+    let requestedDraws = parseInt(drawCountSlider.value);
+    
+    totalBallsVal.textContent = maxVal;
+    
+    // Ensure draw numbers count never exceeds pool size
+    if (requestedDraws > maxVal) {
+        requestedDraws = maxVal;
+        drawCountSlider.value = maxVal;
+    }
+    drawCountSlider.max = Math.min(maxVal, 15); // Hard cap on UI range draws
+    drawCountVal.textContent = requestedDraws;
+    
+    remainingBallsCountEl.textContent = maxVal - drawnList.length;
+}
+
+// Populate mixing chamber spheres
+function populateMachineBalls() {
+    ballsList = [];
+    drawnList = [];
+    const maxVal = parseInt(totalBallsSlider.value);
+    
+    for (let i = 1; i <= maxVal; i++) {
+        ballsList.push(new Ball(i, maxVal));
+    }
+    
+    remainingBallsCountEl.textContent = maxVal;
+    clearTrayUI();
+    resetAnalytics();
+}
+
+// Clear drawn tray
+function clearTrayUI() {
+    drawnTray.innerHTML = '';
+    drawnTray.appendChild(trayPlaceholder);
+    trayPlaceholder.style.display = 'flex';
+    document.getElementById('quick-stats-div').style.display = 'none';
+}
+
+
+// Draw the aesthetic glass containment dome
+function drawGlassCage() {
+    const ctx = CONFIG.ctx;
+    
+    // Glass refraction gradient
+    ctx.save();
+    
+    // 1. Semi transparent glass body fill
+    const glassGrad = ctx.createRadialGradient(
+        machineCage.x - 40,
+        machineCage.y - 40,
+        10,
+        machineCage.x,
+        machineCage.y,
+        machineCage.radius
+    );
+    glassGrad.addColorStop(0, 'rgba(30, 41, 59, 0.15)');
+    glassGrad.addColorStop(0.8, 'rgba(15, 23, 42, 0.35)');
+    glassGrad.addColorStop(1, 'rgba(99, 102, 241, 0.15)');
+    
+    ctx.beginPath();
+    ctx.arc(machineCage.x, machineCage.y, machineCage.radius, 0, Math.PI * 2);
+    ctx.fillStyle = glassGrad;
+    ctx.fill();
+    ctx.closePath();
+
+    // 2. Shiny outer metallic frame rim
+    ctx.beginPath();
+    ctx.arc(machineCage.x, machineCage.y, machineCage.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.closePath();
+
+    // 3. Highlight gloss arcs reflecting light
+    ctx.beginPath();
+    ctx.arc(machineCage.x, machineCage.y, machineCage.radius - 8, Math.PI * 1.25, Math.PI * 1.75);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.closePath();
+    
+    // 4. Draw exit chute cut-out on the bottom rim
+    ctx.beginPath();
+    ctx.clearRect(machineCage.x - 20, machineCage.y + machineCage.radius - 4, 40, 10);
+    ctx.closePath();
+    
+    ctx.restore();
+}
+
+// Master frame rendering sequence (60 FPS)
+function engineRenderFrame() {
+    const ctx = CONFIG.ctx;
+    ctx.clearRect(0, 0, 380, 380);
+
+    // Resolve bouncing states
+    resolveBallCollisions(ballsList);
+
+    // Update & draw balls
+    ballsList.forEach(ball => {
+        ball.update();
+        ball.draw(ctx);
+    });
+
+    // Draw glass cage enclosing on top of balls
+    drawGlassCage();
+
+    // Spin mechanical wheel spinner icon inside
+    const spinner = document.getElementById('mixing-hub-spinner');
+    if (spinner && isDrawSequenceRunning) {
+        let currentRotation = spinner.getAttribute('data-rot') || 0;
+        currentRotation = (parseFloat(currentRotation) + CONFIG.currentAgitation * 2) % 360;
+        spinner.style.transform = `rotate(${currentRotation}deg)`;
+        spinner.setAttribute('data-rot', currentRotation);
+    }
+
+    activeEngineLoop = requestAnimationFrame(engineRenderFrame);
+}
+
+
+// Start the lottery mixing and automatic drawing intervals
+function startLotteryDrawing() {
+    SoundFX.init();
+    
+    const maxVal = parseInt(totalBallsSlider.value);
+    const drawMax = parseInt(drawCountSlider.value);
+    
+    if (drawnList.length >= drawMax) {
+        sysMsgText.textContent = "이미 모든 공을 추출했습니다. 초기화 후 다시 시작해 주세요.";
+        sysMsgText.className = "text-xs text-center text-amber-400 bg-amber-950/20 py-2 rounded-xl border border-amber-900/30";
+        return;
+    }
+
+    isDrawSequenceRunning = true;
+    startBtn.disabled = true;
+    startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    totalBallsSlider.disabled = true;
+    drawCountSlider.disabled = true;
+
+    sysMsgText.textContent = "강력한 허리케인 송풍 작동 중... 볼을 맹렬히 섞고 있습니다!";
+    sysMsgText.className = "text-xs text-center text-indigo-300 bg-indigo-950/30 py-2 rounded-xl border border-indigo-900/50";
+    
+    // Increase air flow speed
+    CONFIG.currentAgitation = CONFIG.maxAgitation;
+
+    const isAuto = document.getElementById('auto-draw-toggle').checked;
+    
+    if (isAuto) {
+        // Automatic timed picker loop
+        triggerNextAutomaticPick();
+    } else {
+        // Manual pick enabled
+        manualPickBtn.disabled = false;
+        manualPickBtn.classList.remove('cursor-not-allowed', 'bg-slate-800/30', 'text-slate-400');
+        manualPickBtn.classList.add('bg-indigo-500/10', 'text-indigo-300', 'border-indigo-500/30', 'hover:bg-indigo-500/20');
+        sysMsgText.textContent = "[직접 1개 추출] 버튼을 클릭해 볼을 하나씩 뽑아보세요!";
+    }
+}
+
+// Triggers consecutive timed drawing steps automatically
+function triggerNextAutomaticPick() {
+    const requested = parseInt(drawCountSlider.value);
+    if (drawnList.length >= requested) {
+        finalizeLottoDraw();
+        return;
+    }
+
+    // Set delay for next ball selection (adds suspense)
+    automaticTriggerTimer = setTimeout(() => {
+        extractSingleBallFromMix();
+    }, 1800);
+}
+
+// Randomly chooses and extracts one physical ball from the glass dome
+function extractSingleBallFromMix() {
+    if (isExtractingBall) return;
+    
+    // Look for active remaining balls inside
+    const activePool = ballsList.filter(b => !b.isDrawn && !b.isBeingDrawn);
+    
+    if (activePool.length === 0) return;
+    
+    isExtractingBall = true;
+    sysMsgText.textContent = "추출 튜브 압력 상승... 번호 볼 하나를 당겨오는 중입니다!";
+    sysMsgText.className = "text-xs text-center text-purple-300 bg-purple-950/20 py-2 rounded-xl border border-purple-900/30";
+
+    // Randomize selection
+    const chosenBallIndex = Math.floor(Math.random() * activePool.length);
+    const targetBall = activePool[chosenBallIndex];
+    
+    // Trigger extraction kinematic movement sequence
+    targetBall.isBeingDrawn = true;
+    targetBall.exitProgress = 0;
+}
+
+// Fired when the physical ball reaches the bottom of the exit pipe
+function onBallFullyDrawn(drawnNumber) {
+    isExtractingBall = false;
+    drawnList.push(drawnNumber);
+    
+    SoundFX.playDraw();
+    
+    // Render the physically drawn item on the bottom tray
+    appendBallToTray(drawnNumber);
+    updateAnalytics();
+
+    // Check bonus options
+    const targetDraws = parseInt(drawCountSlider.value);
+    const bonusToggled = document.getElementById('bonus-toggle').checked;
+    const maxVal = parseInt(totalBallsSlider.value);
+    
+    remainingBallsCountEl.textContent = maxVal - drawnList.length;
+
+    // Check if the primary drawing set has been completed
+    if (drawnList.length === targetDraws && bonusToggled && (drawnList.length < maxVal)) {
+        sysMsgText.textContent = "보너스 번호 대기 중... 마지막 결정구를 공중부양 시킵니다!";
+        sysMsgText.className = "text-xs text-center text-emerald-300 bg-emerald-950/20 py-2 rounded-xl border border-emerald-900/30";
+        
+        automaticTriggerTimer = setTimeout(() => {
+            extractSingleBallFromMix();
+        }, 2200);
+        return;
+    }
+
+    if (drawnList.length >= (targetDraws + (bonusToggled ? 1 : 0)) || drawnList.length >= maxVal) {
+        finalizeLottoDraw();
+    } else {
+        // If automatic mode is selected, draw the next ball
+        if (document.getElementById('auto-draw-toggle').checked) {
+            triggerNextAutomaticPick();
+        } else {
+            sysMsgText.textContent = "추첨 완료! 다음 볼을 수동 추출 하거나 대기해 주세요.";
+        }
+    }
+}
+
+
+// Displays drawn ball on the bottom horizontal tray visualizer
+function appendBallToTray(num) {
+    if (trayPlaceholder) {
+        trayPlaceholder.style.display = 'none';
+    }
+    
+    const targetDraws = parseInt(drawCountSlider.value);
+    const isBonus = drawnList.length > targetDraws; // This is the bonus ball
+    
+    const maxVal = parseInt(totalBallsSlider.value);
+    const styles = getBallStyles(num, maxVal);
+
+    const outerContainer = document.createElement('div');
+    outerContainer.className = "flex flex-col items-center gap-1 animate-all duration-500 transform scale-0 translate-y-4";
+    
+    // Use setTimeout to run scaling transition animation smoothly
+    setTimeout(() => {
+        outerContainer.classList.remove('scale-0', 'translate-y-4');
+        outerContainer.classList.add('scale-100', 'translate-y-0');
+    }, 50);
+
+    // Ball template
+    const ballDiv = document.createElement('div');
+    ballDiv.className = `w-12 h-12 rounded-full bg-gradient-to-tr ${styles.gradient} flex items-center justify-center font-extrabold text-sm ${styles.text} shadow-lg ${styles.shadow} border-2 ${styles.border} relative group`;
+    
+    // Inside glares
+    ballDiv.innerHTML = `
+        <span class="absolute top-0.5 left-1 w-2.5 h-1.5 bg-white/20 rounded-full"></span>
+        <span>${num}</span>
+    `;
+
+    outerContainer.appendChild(ballDiv);
+
+    // Label indicator under the ball
+    const label = document.createElement('span');
+    label.className = `text-[10px] font-bold ${isBonus ? 'text-emerald-400' : 'text-slate-400'}`;
+    label.textContent = isBonus ? '보너스' : `${drawnList.length}번구`;
+    outerContainer.appendChild(label);
+
+    // If it's a bonus ball, add a + plus node beforehand
+    if (isBonus) {
+        const plusNode = document.createElement('div');
+        plusNode.className = "text-slate-500 font-extrabold text-lg flex items-center justify-center animate-pulse px-1";
+        plusNode.innerHTML = `<i class="fa-solid fa-plus text-emerald-500"></i>`;
+        drawnTray.appendChild(plusNode);
+    }
+
+    drawnTray.appendChild(outerContainer);
+}
+
+// Update local storage and DOM for statistics dashboard
+function updateAnalytics() {
+    const list = [...drawnList];
+    if (list.length === 0) return;
+
+    // Display basic calculation summary bar
+    const sum = list.reduce((a, b) => a + b, 0);
+    const avg = (sum / list.length).toFixed(1);
+    
+    const odds = list.filter(n => n % 2 !== 0).length;
+    const evens = list.length - odds;
+    
+    document.getElementById('quick-stats-div').style.display = 'flex';
+    document.getElementById('quick-sum').textContent = sum;
+    document.getElementById('quick-avg').textContent = avg;
+    document.getElementById('quick-odd-even').textContent = `${odds} : ${evens}`;
+
+    // Analysis Panel: Odd/Even Progress bars
+    document.getElementById('analysis-odd-even').textContent = `${odds} (홀) : ${evens} (짝)`;
+    const oddPercentage = (odds / list.length) * 100;
+    const evenPercentage = (evens / list.length) * 100;
+    document.getElementById('bar-odd').style.width = `${oddPercentage}%`;
+    document.getElementById('bar-even').style.width = `${evenPercentage}%`;
+
+    // Analysis Panel: High/Low Ranges (Divide by Median)
+    const maxVal = parseInt(totalBallsSlider.value);
+    const median = maxVal / 2;
+    const lows = list.filter(n => n <= median).length;
+    const highs = list.length - lows;
+
+    document.getElementById('analysis-high-low').textContent = `${lows} (저) : ${highs} (고)`;
+    const lowPercentage = (lows / list.length) * 100;
+    const highPercentage = (highs / list.length) * 100;
+    document.getElementById('bar-low').style.width = `${lowPercentage}%`;
+    document.getElementById('bar-high').style.width = `${highPercentage}%`;
+
+    // Analysis Panel: 5-segment Range distribution histogram
+    const segmentWidth = maxVal / 5;
+    const counts = [0, 0, 0, 0, 0];
+    
+    list.forEach(num => {
+        let idx = Math.floor((num - 1) / segmentWidth);
+        if (idx > 4) idx = 4;
+        if (idx < 0) idx = 0;
+        counts[idx]++;
+    });
+
+    const maxCount = Math.max(...counts, 1);
+    const histogramBars = document.getElementById('distribution-bars-container').children;
+    
+    for (let i = 0; i < 5; i++) {
+        const barEl = histogramBars[i].firstElementChild;
+        const countVal = counts[i];
+        const heightPercent = (countVal / maxCount) * 100;
+        barEl.style.height = `${heightPercent}%`;
+        
+        // Add text count label dynamically inside
+        barEl.title = `${countVal}개 당첨`;
+        barEl.innerHTML = countVal > 0 ? `<span class="text-[8px] text-white font-bold block text-center">${countVal}</span>` : '';
+    }
+}
+
+// Resets visual data boards back to standard blank positions
+function resetAnalytics() {
+    document.getElementById('quick-stats-div').style.display = 'none';
+    document.getElementById('analysis-odd-even').textContent = '-';
+    document.getElementById('bar-odd').style.width = '50%';
+    document.getElementById('bar-even').style.width = '50%';
+
+    document.getElementById('analysis-high-low').textContent = '-';
+    document.getElementById('bar-low').style.width = '50%';
+    document.getElementById('bar-high').style.width = '50%';
+
+    const histogramBars = document.getElementById('distribution-bars-container').children;
+    for (let i = 0; i < 5; i++) {
+        histogramBars[i].firstElementChild.style.height = '0%';
+        histogramBars[i].firstElementChild.innerHTML = '';
+    }
+}
+
+
+// Finish drawing process, write stats metrics & save to local storage
+function finalizeLottoDraw() {
+    isDrawSequenceRunning = false;
+    isExtractingBall = false;
+    
+    // Turn down blower agitation velocity
+    CONFIG.currentAgitation = 2;
+
+    clearTimeout(automaticTriggerTimer);
+
+    // Sound fanfare
+    SoundFX.playFanfare();
+
+    sysMsgText.textContent = "추첨이 모두 완료되었습니다! 행운을 기원합니다! 🎉";
+    sysMsgText.className = "text-xs text-center text-emerald-400 bg-emerald-950/40 py-2.5 rounded-xl border border-emerald-500/30 font-bold neon-border-green animate-bounce";
+
+    // Enable configuration changes
+    startBtn.disabled = false;
+    startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    totalBallsSlider.disabled = false;
+    drawCountSlider.disabled = false;
+
+    // Turn off single extraction buttons
+    manualPickBtn.disabled = true;
+    manualPickBtn.classList.remove('bg-indigo-500/10', 'text-indigo-300', 'border-indigo-500/30', 'hover:bg-indigo-500/20');
+    manualPickBtn.classList.add('cursor-not-allowed', 'bg-slate-800/30', 'text-slate-400');
+
+    // Save history
+    saveRoundToHistory();
+}
+
+// Stores results arrays directly to the history side list
+function saveRoundToHistory() {
+    if (drawnList.length === 0) return;
+    
+    const targetDraws = parseInt(drawCountSlider.value);
+    const mainNumbers = drawnList.slice(0, targetDraws).sort((a, b) => a - b);
+    const bonusNumber = drawnList.length > targetDraws ? drawnList[targetDraws] : null;
+
+    const sessionObj = {
+        id: Date.now(),
+        date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        balls: mainNumbers,
+        bonus: bonusNumber,
+        maxBalls: parseInt(totalBallsSlider.value)
+    };
+
+    historyList.unshift(sessionObj);
+    if (historyList.length > 10) historyList.pop(); // Max 10 rows
+
+    localStorage.setItem('lotto_history', JSON.stringify(historyList));
+    renderHistoryList();
+}
+
+// UI representation of previous draws
+function renderHistoryList() {
+    const historyContainer = document.getElementById('history-list');
+    const placeholder = document.getElementById('history-placeholder');
+    
+    historyContainer.innerHTML = '';
+    
+    if (historyList.length === 0) {
+        historyContainer.appendChild(placeholder);
+        placeholder.style.display = 'flex';
+        return;
+    }
+
+    placeholder.style.display = 'none';
+
+    historyList.forEach(round => {
+        const row = document.createElement('div');
+        row.className = "bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 hover:bg-slate-900 transition-all";
+
+        const leftInfo = document.createElement('div');
+        leftInfo.className = "flex flex-col";
+        leftInfo.innerHTML = `
+            <span class="text-xs font-bold text-slate-300">추첨 (${round.maxBalls}구형)</span>
+            <span class="text-[10px] text-slate-500">${round.date}</span>
+        `;
+
+        const ballsWrapper = document.createElement('div');
+        ballsWrapper.className = "flex flex-wrap items-center gap-1.5";
+
+        // Draw main numbers
+        round.balls.forEach(val => {
+            const ballStyles = getBallStyles(val, round.maxBalls);
+            const numEl = document.createElement('span');
+            numEl.className = `w-6 h-6 rounded-full bg-gradient-to-tr ${ballStyles.gradient} text-[10px] font-extrabold ${ballStyles.text} flex items-center justify-center border border-white/10 shadow-sm`;
+            numEl.textContent = val;
+            ballsWrapper.appendChild(numEl);
+        });
+
+        // Add Bonus if present
+        if (round.bonus) {
+            const plus = document.createElement('span');
+            plus.className = "text-xs text-slate-500 font-extrabold";
+            plus.innerHTML = `<i class="fa-solid fa-plus text-xs"></i>`;
+            ballsWrapper.appendChild(plus);
+
+            const ballStyles = getBallStyles(round.bonus, round.maxBalls);
+            const bonusEl = document.createElement('span');
+            bonusEl.className = `w-6 h-6 rounded-full bg-gradient-to-tr ${ballStyles.gradient} text-[10px] font-extrabold ${ballStyles.text} flex items-center justify-center border border-emerald-400/30 shadow-sm`;
+            bonusEl.textContent = round.bonus;
+            ballsWrapper.appendChild(bonusEl);
+        }
+
+        row.appendChild(leftInfo);
+        row.appendChild(ballsWrapper);
+        historyContainer.appendChild(row);
+    });
+}
+
+
+// Set up wind/blower speed adjustment event listeners
+function bindAgitationSpeedControllers() {
+    const low = document.getElementById('btn-speed-low');
+    const mid = document.getElementById('btn-speed-mid');
+    const high = document.getElementById('btn-speed-high');
+    const speedText = document.getElementById('mix-speed-val');
+
+    function select(btn, valueText, maxAgit, currentAgit) {
+        // Reset active style classes
+        [low, mid, high].forEach(b => {
+            b.className = "py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/40 text-slate-300 hover:bg-slate-700/50 transition-all";
+        });
+        // Apply active selected classes
+        btn.className = "py-1.5 text-xs font-medium rounded-lg border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 transition-all font-bold";
+        speedText.textContent = valueText;
+        CONFIG.maxAgitation = maxAgit;
+        if (isDrawSequenceRunning) {
+            CONFIG.currentAgitation = maxAgit;
+        } else {
+            CONFIG.currentAgitation = currentAgit;
+        }
+    }
+
+    low.onclick = () => select(low, "약하게", 8, 4);
+    mid.onclick = () => select(mid, "보통", 14, 8);
+    high.onclick = () => select(high, "강하게", 22, 12);
+}
+
+// Attach essential DOM event listeners on load
+function initSimulator() {
+    setupCanvas();
+
+    // Re-adjust properties on window size change
+    window.onresize = () => setupCanvas();
+
+    // Slide event bindings
+    totalBallsSlider.oninput = () => {
+        updateFormInputs();
+        populateMachineBalls();
+    };
+    drawCountSlider.oninput = () => {
+        updateFormInputs();
+    };
+
+    // Auto-draw change binding
+    document.getElementById('auto-draw-toggle').onchange = (e) => {
+        if (!isDrawSequenceRunning) return;
+        
+        if (e.target.checked) {
+            // Turn off manual action buttons and start intervals
+            manualPickBtn.disabled = true;
+            manualPickBtn.classList.remove('bg-indigo-500/10', 'text-indigo-300', 'border-indigo-500/30', 'hover:bg-indigo-500/20');
+            manualPickBtn.classList.add('cursor-not-allowed', 'bg-slate-800/30', 'text-slate-400');
+            triggerNextAutomaticPick();
+        } else {
+            // Switch to manual mode
+            clearTimeout(automaticTriggerTimer);
+            manualPickBtn.disabled = false;
+            manualPickBtn.classList.remove('cursor-not-allowed', 'bg-slate-800/30', 'text-slate-400');
+            manualPickBtn.classList.add('bg-indigo-500/10', 'text-indigo-300', 'border-indigo-500/30', 'hover:bg-indigo-500/20');
+            sysMsgText.textContent = "[직접 1개 추출] 버튼을 클릭해서 수동으로 추출해보세요!";
+        }
+    };
+
+    // Sound toggle effects
+    const soundToggle = document.getElementById('sound-toggle');
+    const soundIcon = document.getElementById('sound-icon');
+    soundToggle.onchange = (e) => {
+        if (e.target.checked) {
+            soundIcon.className = "fa-solid fa-volume-high text-xs text-rose-400 animate-pulse";
+        } else {
+            soundIcon.className = "fa-solid fa-volume-xmark text-xs text-slate-500";
+        }
+    };
+
+    // Action button mappings
+    startBtn.onclick = () => {
+        startLotteryDrawing();
+    };
+
+    manualPickBtn.onclick = () => {
+        extractSingleBallFromMix();
+    };
+
+    resetBtn.onclick = () => {
+        // Clear automatic triggers
+        clearTimeout(automaticTriggerTimer);
+        
+        isDrawSequenceRunning = false;
+        isExtractingBall = false;
+        CONFIG.currentAgitation = 8; // Normal mix idle speed
+
+        // Refresh buttons status
+        startBtn.disabled = false;
+        startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        totalBallsSlider.disabled = false;
+        drawCountSlider.disabled = false;
+
+        manualPickBtn.disabled = true;
+        manualPickBtn.classList.remove('bg-indigo-500/10', 'text-indigo-300', 'border-indigo-500/30', 'hover:bg-indigo-500/20');
+        manualPickBtn.classList.add('cursor-not-allowed', 'bg-slate-800/30', 'text-slate-400');
+
+        sysMsgText.textContent = "시뮬레이터가 리셋되었습니다. 원하는 설정을 고르고 시작해 주세요.";
+        sysMsgText.className = "text-xs text-center text-slate-400 bg-slate-900/40 py-2 rounded-xl border border-slate-800";
+
+        populateMachineBalls();
+    };
+
+    // Clear history
+    document.getElementById('btn-clear-history').onclick = () => {
+        if (confirm("정말로 이전의 모든 로또 추첨 이력을 삭제하시겠습니까?")) {
+            historyList = [];
+            localStorage.removeItem('lotto_history');
+            renderHistoryList();
+        }
+    };
+
+    // Shake machine dome on click for dynamic satisfaction
+    CONFIG.canvas.onclick = () => {
+        if (!isDrawSequenceRunning) {
+            // Give a little velocity bump to all balls
+            SoundFX.playClink(1.3);
+            ballsList.forEach(ball => {
+                ball.vx += (Math.random() - 0.5) * 12;
+                ball.vy -= (Math.random() * 8 + 4);
+            });
+            sysMsgText.textContent = "추첨기를 툭 건드렸습니다! 볼들이 가볍게 튕겨 오릅니다.";
+            setTimeout(() => {
+                if (!isDrawSequenceRunning) {
+                    sysMsgText.textContent = "원하는 조건을 입력한 뒤 [추첨 시작하기]를 클릭하세요!";
+                }
+            }, 3000);
+        }
+    };
+
+    bindAgitationSpeedControllers();
+    updateFormInputs();
+    populateMachineBalls();
+    renderHistoryList();
+
+    // Run active animation frame
+    engineRenderFrame();
+}
+
+// Ensure the code starts executing once document finishes loading
+window.onload = function() {
+    initSimulator();
+};
+</script>
+</body>
+</html>
